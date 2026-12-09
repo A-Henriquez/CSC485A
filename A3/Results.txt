@@ -1,0 +1,1007 @@
+Kaggle run 1	
+Device
+Tesla T4  (sm_75)  40 SMs  boost clock 1590 MHz  smem/block opt-in 64 KB  smem/SM 64 KB
+
+1. Tensor core peak
+                         spec (boost) measured mma ceiling
+fp16 -> fp32                  65.1 TF            25.6 TF  (39% of spec)
+fp16 -> fp16                  65.1 TF            46.9 TF  (72% of spec)
+int8 -> int32                130.3 TO           107.6 TO  (83% of spec)
+spec = SMs x boost clock x dense ops/clk/SM; the ceiling is a register-only mma_sync loop
+and shows what the card sustains at its current clock and power limit.
+
+2. Correctness vs reference GEMM (exact, integer-valued inputs)
+  fp16 x fp16 -> fp32    S=1    128 x   128 x    64  ok
+  fp16 x fp16 -> fp16    S=1    128 x   128 x    64  ok
+  int8 x int8 -> int32   S=1    128 x   128 x    64  ok
+  fp16 x fp16 -> fp32    S=2    128 x   128 x    64  ok
+  fp16 x fp16 -> fp16    S=2    128 x   128 x    64  ok
+  int8 x int8 -> int32   S=2    128 x   128 x    64  ok
+  fp16 x fp16 -> fp32    S=1    256 x   384 x   192  ok
+  fp16 x fp16 -> fp16    S=1    256 x   384 x   192  ok
+  int8 x int8 -> int32   S=1    256 x   384 x   192  ok
+  fp16 x fp16 -> fp32    S=2    256 x   384 x   192  ok
+  fp16 x fp16 -> fp16    S=2    256 x   384 x   192  ok
+  int8 x int8 -> int32   S=2    256 x   384 x   192  ok
+  fp16 x fp16 -> fp32    S=1    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp16    S=1    512 x   128 x  1024  ok
+  int8 x int8 -> int32   S=1    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp32    S=2    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp16    S=2    512 x   128 x  1024  ok
+  int8 x int8 -> int32   S=2    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp32    S=1   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp16    S=1   1024 x  1024 x  1024  ok
+  int8 x int8 -> int32   S=1   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp32    S=2   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp16    S=2   1024 x  1024 x  1024  ok
+  int8 x int8 -> int32   S=2   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp32    S=1    384 x  1152 x  2048  ok
+  fp16 x fp16 -> fp16    S=1    384 x  1152 x  2048  ok
+  int8 x int8 -> int32   S=1    384 x  1152 x  2048  ok
+  fp16 x fp16 -> fp32    S=2    384 x  1152 x  2048  ok
+  fp16 x fp16 -> fp16    S=2    384 x  1152 x  2048  ok
+  int8 x int8 -> int32   S=2    384 x  1152 x  2048  ok
+  unaligned shape rejected: ok
+
+3. Throughput (square n x n x n, kernel time only)
+  fp16 x fp16 -> fp32    S=1  n= 1024      0.110 ms    19.58 TFLOPS   30.1% of spec   76.5% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 1024      0.108 ms    19.80 TFLOPS   30.4% of spec   77.4% of ceiling
+  fp16 x fp16 -> fp32    S=1  n= 2048      0.731 ms    23.51 TFLOPS   36.1% of spec   91.9% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 2048      0.799 ms    21.51 TFLOPS   33.0% of spec   84.1% of ceiling
+  fp16 x fp16 -> fp32    S=1  n= 4096      7.376 ms    18.63 TFLOPS   28.6% of spec   72.8% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 4096      7.541 ms    18.23 TFLOPS   28.0% of spec   71.2% of ceiling
+  fp16 x fp16 -> fp32    S=1  n= 8192     60.787 ms    18.09 TFLOPS   27.8% of spec   70.7% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 8192     63.494 ms    17.32 TFLOPS   26.6% of spec   67.7% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 1024      0.181 ms    11.85 TFLOPS   18.2% of spec   25.3% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 1024      0.175 ms    12.29 TFLOPS   18.9% of spec   26.2% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 2048      1.041 ms    16.51 TFLOPS   25.4% of spec   35.2% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 2048      0.945 ms    18.18 TFLOPS   27.9% of spec   38.8% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 4096      7.375 ms    18.64 TFLOPS   28.6% of spec   39.8% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 4096      7.300 ms    18.83 TFLOPS   28.9% of spec   40.2% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 8192     61.137 ms    17.98 TFLOPS   27.6% of spec   38.4% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 8192     60.352 ms    18.22 TFLOPS   28.0% of spec   38.9% of ceiling
+  int8 x int8 -> int32   S=1  n= 1024      0.166 ms    12.92 TOPS      9.9% of spec   12.0% of ceiling
+  int8 x int8 -> int32   S=2  n= 1024      0.164 ms    13.09 TOPS     10.0% of spec   12.2% of ceiling
+  int8 x int8 -> int32   S=1  n= 2048      0.984 ms    17.46 TOPS     13.4% of spec   16.2% of ceiling
+  int8 x int8 -> int32   S=2  n= 2048      0.900 ms    19.08 TOPS     14.7% of spec   17.7% of ceiling
+  int8 x int8 -> int32   S=1  n= 4096      6.332 ms    21.71 TOPS     16.7% of spec   20.2% of ceiling
+  int8 x int8 -> int32   S=2  n= 4096      6.375 ms    21.56 TOPS     16.6% of spec   20.0% of ceiling
+  int8 x int8 -> int32   S=1  n= 8192     53.667 ms    20.49 TOPS     15.7% of spec   19.0% of ceiling
+  int8 x int8 -> int32   S=2  n= 8192     55.389 ms    19.85 TOPS     15.2% of spec   18.5% of ceiling
+
+  CUDA-core fp32 baseline (A2-style 32x32 shared-memory tiling):
+  fp32 CUDA cores              n= 1024      2.139 ms     1.00 TFLOPS
+  fp32 CUDA cores              n= 2048     15.305 ms     1.12 TFLOPS
+  fp32 CUDA cores              n= 4096    119.262 ms     1.15 TFLOPS
+  fp32 CUDA cores              n= 8192    986.621 ms     1.11 TFLOPS
+
+  BEST fp16->fp16: 18.83 TFLOPS (n=4096, S=2)
+  BEST fp16->fp32: 23.51 TFLOPS (n=2048, S=1) = 36.1% of spec peak, 91.9% of measured ceiling
+  BEST int8->int32: 21.71 TOPS  (n=4096, S=1) = 16.7% of spec peak, 20.2% of measured ceiling
+
+3b. GFLOP completed within one second (tensor cores, wall clock)
+  fp16 x fp16 -> fp32    n=4096: 129 GEMMs finished in 0.994 s = 17730 GFLOP (443.2 GFLOP per SM)
+  fp16 x fp16 -> fp16    n=4096: 135 GEMMs finished in 0.997 s = 18554 GFLOP (463.9 GFLOP per SM)
+
+4. Host-device transfers (pinned memory + async copies over CUDA streams)
+  fp16 x fp16 -> fp32, batch of 16 independent 2048^3 GEMMs, 4 streams
+    kernels only                11.35 ms    24.22 T/s
+    serial, pageable           131.49 ms     2.09 T/s  (537 MB moved)
+    pinned, 4 streams           28.48 ms     9.65 T/s  4.62x faster, results match
+  int8 x int8 -> int32, batch of 16 independent 2048^3 GEMMs, 4 streams
+    kernels only                11.42 ms    24.06 T/s
+    serial, pageable           101.87 ms     2.70 T/s  (403 MB moved)
+    pinned, 4 streams           24.75 ms    11.11 T/s  4.12x faster, results match
+
+5. Two-hop reachability (A2 problem): A2 dense kernel vs tensor cores
+  n = 8, expected degree = 4, m = 40
+    run 1: A2 bit-packed (CUDA cores)         34 us   tensor cores (int8)       55 us   (first run includes one-off setup)
+    outputs identical: yes
+    tensor core output: 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0
+  n = 8, expected degree = 2, m = 32
+    run 1: A2 bit-packed (CUDA cores)         15 us   tensor cores (int8)       26 us   (first run includes one-off setup)
+    outputs identical: yes
+    tensor core output: 0 1 1 1 1 1 1 1 1 0 1 1 0 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 0 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0
+  n = 4096, expected degree = 82, m = 497624
+    run 1: A2 bit-packed (CUDA cores)      93559 us   tensor cores (int8)     7505 us   (first run includes one-off setup)
+    run 2: A2 bit-packed (CUDA cores)      93319 us   tensor cores (int8)     7006 us
+    run 3: A2 bit-packed (CUDA cores)      94224 us   tensor cores (int8)     7116 us
+    outputs identical: yes
+  n = 8192, expected degree = 82, m = 1329610
+    run 1: A2 bit-packed (CUDA cores)     687012 us   tensor cores (int8)    45884 us   (first run includes one-off setup)
+    run 2: A2 bit-packed (CUDA cores)     687780 us   tensor cores (int8)    45376 us
+    outputs identical: yes
+
+Rubric checklist
+  [PASS]  50  WMMA mma_sync executes and produces correct output             all 30 shape checks exact
+  [PASS]  60  GEMM done by WMMA for (all of) the work                        every output tile via mma_sync
+  [PASS]  70  two working versions: fp32 WMMA and fp16 WMMA                  fp16->fp32 ok, fp16->fp16 ok
+  [PASS]  80  tensor core kernel beats the A2 dense kernel                   n=4096: 7006 us vs A2 93319 us (13x)
+  [PASS]  85  >= 5 GFLOP/SM within one second on tensor cores                18554 GFLOP in 1 s = 463.9 GFLOP/SM (peak 23511 GFLOPS)
+  [PASS]  90  >= 25 GOPS/SM peak with INT8 WMMA                              543 GOPS/SM (21.71 TOPS)
+  [PASS] 100  pinned memory + async transfers over CUDA streams              results match; 4.62x / 4.12x faster than pageable serial
+  (CUDA-core fp32 baseline best: 1152 GFLOPS)
+
+ALL CHECKS PASSED
+	
+Kaggle run 2	
+Device
+Tesla T4  (sm_75)  40 SMs  boost clock 1590 MHz  smem/block opt-in 64 KB  smem/SM 64 KB
+
+1. Tensor core peak
+                         spec (boost) measured mma ceiling
+fp16 -> fp32                  65.1 TF            29.8 TF  (46% of spec)
+fp16 -> fp16                  65.1 TF            35.0 TF  (54% of spec)
+int8 -> int32                130.3 TO           112.0 TO  (86% of spec)
+spec = SMs x boost clock x dense ops/clk/SM; the ceiling is a register-only mma_sync loop
+and shows what the card sustains at its current clock and power limit.
+
+2. Correctness vs reference GEMM (exact, integer-valued inputs)
+  fp16 x fp16 -> fp32    S=1    128 x   128 x    64  ok
+  fp16 x fp16 -> fp16    S=1    128 x   128 x    64  ok
+  int8 x int8 -> int32   S=1    128 x   128 x    64  ok
+  fp16 x fp16 -> fp32    S=2    128 x   128 x    64  ok
+  fp16 x fp16 -> fp16    S=2    128 x   128 x    64  ok
+  int8 x int8 -> int32   S=2    128 x   128 x    64  ok
+  fp16 x fp16 -> fp32    S=1    256 x   384 x   192  ok
+  fp16 x fp16 -> fp16    S=1    256 x   384 x   192  ok
+  int8 x int8 -> int32   S=1    256 x   384 x   192  ok
+  fp16 x fp16 -> fp32    S=2    256 x   384 x   192  ok
+  fp16 x fp16 -> fp16    S=2    256 x   384 x   192  ok
+  int8 x int8 -> int32   S=2    256 x   384 x   192  ok
+  fp16 x fp16 -> fp32    S=1    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp16    S=1    512 x   128 x  1024  ok
+  int8 x int8 -> int32   S=1    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp32    S=2    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp16    S=2    512 x   128 x  1024  ok
+  int8 x int8 -> int32   S=2    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp32    S=1   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp16    S=1   1024 x  1024 x  1024  ok
+  int8 x int8 -> int32   S=1   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp32    S=2   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp16    S=2   1024 x  1024 x  1024  ok
+  int8 x int8 -> int32   S=2   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp32    S=1    384 x  1152 x  2048  ok
+  fp16 x fp16 -> fp16    S=1    384 x  1152 x  2048  ok
+  int8 x int8 -> int32   S=1    384 x  1152 x  2048  ok
+  fp16 x fp16 -> fp32    S=2    384 x  1152 x  2048  ok
+  fp16 x fp16 -> fp16    S=2    384 x  1152 x  2048  ok
+  int8 x int8 -> int32   S=2    384 x  1152 x  2048  ok
+  unaligned shape rejected: ok
+
+3. Throughput (square n x n x n, kernel time only)
+  fp16 x fp16 -> fp32    S=1  n= 1024      0.110 ms    19.51 TFLOPS   30.0% of spec   65.5% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 1024      0.109 ms    19.66 TFLOPS   30.2% of spec   66.0% of ceiling
+  fp16 x fp16 -> fp32    S=1  n= 2048      0.731 ms    23.50 TFLOPS   36.1% of spec   78.9% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 2048      0.804 ms    21.38 TFLOPS   32.8% of spec   71.8% of ceiling
+  fp16 x fp16 -> fp32    S=1  n= 4096      7.438 ms    18.48 TFLOPS   28.4% of spec   62.0% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 4096      7.655 ms    17.95 TFLOPS   27.6% of spec   60.3% of ceiling
+  fp16 x fp16 -> fp32    S=1  n= 8192     61.623 ms    17.84 TFLOPS   27.4% of spec   59.9% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 8192     64.228 ms    17.12 TFLOPS   26.3% of spec   57.5% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 1024      0.197 ms    10.88 TFLOPS   16.7% of spec   31.1% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 1024      0.191 ms    11.22 TFLOPS   17.2% of spec   32.1% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 2048      1.131 ms    15.20 TFLOPS   23.3% of spec   43.4% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 2048      0.984 ms    17.46 TFLOPS   26.8% of spec   49.9% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 4096      7.430 ms    18.50 TFLOPS   28.4% of spec   52.8% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 4096      7.381 ms    18.62 TFLOPS   28.6% of spec   53.2% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 8192     62.399 ms    17.62 TFLOPS   27.1% of spec   50.3% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 8192     61.035 ms    18.01 TFLOPS   27.7% of spec   51.5% of ceiling
+  int8 x int8 -> int32   S=1  n= 1024      0.169 ms    12.70 TOPS      9.7% of spec   11.3% of ceiling
+  int8 x int8 -> int32   S=2  n= 1024      0.167 ms    12.84 TOPS      9.9% of spec   11.5% of ceiling
+  int8 x int8 -> int32   S=1  n= 2048      0.997 ms    17.23 TOPS     13.2% of spec   15.4% of ceiling
+  int8 x int8 -> int32   S=2  n= 2048      0.921 ms    18.66 TOPS     14.3% of spec   16.7% of ceiling
+  int8 x int8 -> int32   S=1  n= 4096      6.411 ms    21.44 TOPS     16.5% of spec   19.1% of ceiling
+  int8 x int8 -> int32   S=2  n= 4096      6.519 ms    21.08 TOPS     16.2% of spec   18.8% of ceiling
+  int8 x int8 -> int32   S=1  n= 8192     53.986 ms    20.37 TOPS     15.6% of spec   18.2% of ceiling
+  int8 x int8 -> int32   S=2  n= 8192     56.482 ms    19.47 TOPS     14.9% of spec   17.4% of ceiling
+
+  CUDA-core fp32 baseline (A2-style 32x32 shared-memory tiling):
+  fp32 CUDA cores              n= 1024      2.215 ms     0.97 TFLOPS
+  fp32 CUDA cores              n= 2048     15.315 ms     1.12 TFLOPS
+  fp32 CUDA cores              n= 4096    122.972 ms     1.12 TFLOPS
+  fp32 CUDA cores              n= 8192   1005.052 ms     1.09 TFLOPS
+
+  BEST fp16->fp16: 18.62 TFLOPS (n=4096, S=2)
+  BEST fp16->fp32: 23.50 TFLOPS (n=2048, S=1) = 36.1% of spec peak, 78.9% of measured ceiling
+  BEST int8->int32: 21.44 TOPS  (n=4096, S=1) = 16.5% of spec peak, 19.1% of measured ceiling
+
+3b. GFLOP completed within one second (tensor cores, wall clock)
+  fp16 x fp16 -> fp32    n=4096: 125 GEMMs finished in 0.992 s = 17180 GFLOP (429.5 GFLOP per SM)
+  fp16 x fp16 -> fp16    n=4096: 130 GEMMs finished in 0.995 s = 17867 GFLOP (446.7 GFLOP per SM)
+
+4. Host-device transfers (pinned memory + async copies over CUDA streams)
+  fp16 x fp16 -> fp32, batch of 16 independent 2048^3 GEMMs, 4 streams
+    kernels only                11.40 ms    24.11 T/s
+    serial, pageable           131.01 ms     2.10 T/s  (537 MB moved)
+    pinned, 4 streams           28.46 ms     9.66 T/s  4.60x faster, results match
+  int8 x int8 -> int32, batch of 16 independent 2048^3 GEMMs, 4 streams
+    kernels only                11.43 ms    24.05 T/s
+    serial, pageable           104.12 ms     2.64 T/s  (403 MB moved)
+    pinned, 4 streams           24.89 ms    11.04 T/s  4.18x faster, results match
+
+5. Two-hop reachability (A2 problem): A2 dense kernel vs tensor cores
+  n = 8, expected degree = 4, m = 40
+    run 1: A2 bit-packed (CUDA cores)         37 us   tensor cores (int8)       53 us   (first run includes one-off setup)
+    outputs identical: yes
+    tensor core output: 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0
+  n = 8, expected degree = 2, m = 32
+    run 1: A2 bit-packed (CUDA cores)         16 us   tensor cores (int8)       27 us   (first run includes one-off setup)
+    outputs identical: yes
+    tensor core output: 0 1 1 1 1 1 1 1 1 0 1 1 0 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 0 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0
+  n = 4096, expected degree = 82, m = 497624
+    run 1: A2 bit-packed (CUDA cores)     102991 us   tensor cores (int8)     8535 us   (first run includes one-off setup)
+    run 2: A2 bit-packed (CUDA cores)      97111 us   tensor cores (int8)     6974 us
+    run 3: A2 bit-packed (CUDA cores)      94367 us   tensor cores (int8)     7258 us
+    outputs identical: yes
+  n = 8192, expected degree = 82, m = 1329610
+    run 1: A2 bit-packed (CUDA cores)     693293 us   tensor cores (int8)    45933 us   (first run includes one-off setup)
+    run 2: A2 bit-packed (CUDA cores)     696237 us   tensor cores (int8)    45897 us
+    outputs identical: yes
+
+Rubric checklist
+  [PASS]  50  WMMA mma_sync executes and produces correct output             all 30 shape checks exact
+  [PASS]  60  GEMM done by WMMA for (all of) the work                        every output tile via mma_sync
+  [PASS]  70  two working versions: fp32 WMMA and fp16 WMMA                  fp16->fp32 ok, fp16->fp16 ok
+  [PASS]  80  tensor core kernel beats the A2 dense kernel                   n=4096: 6974 us vs A2 94367 us (14x)
+  [PASS]  85  >= 5 GFLOP/SM within one second on tensor cores                17867 GFLOP in 1 s = 446.7 GFLOP/SM (peak 23503 GFLOPS)
+  [PASS]  90  >= 25 GOPS/SM peak with INT8 WMMA                              536 GOPS/SM (21.44 TOPS)
+  [PASS] 100  pinned memory + async transfers over CUDA streams              results match; 4.60x / 4.18x faster than pageable serial
+  (CUDA-core fp32 baseline best: 1122 GFLOPS)
+
+ALL CHECKS PASSED
+	
+Kaggle run 3	
+Device
+Tesla T4  (sm_75)  40 SMs  boost clock 1590 MHz  smem/block opt-in 64 KB  smem/SM 64 KB
+
+1. Tensor core peak
+                         spec (boost) measured mma ceiling
+fp16 -> fp32                  65.1 TF            33.2 TF  (51% of spec)
+fp16 -> fp16                  65.1 TF            54.8 TF  (84% of spec)
+int8 -> int32                130.3 TO           107.9 TO  (83% of spec)
+spec = SMs x boost clock x dense ops/clk/SM; the ceiling is a register-only mma_sync loop
+and shows what the card sustains at its current clock and power limit.
+
+2. Correctness vs reference GEMM (exact, integer-valued inputs)
+  fp16 x fp16 -> fp32    S=1    128 x   128 x    64  ok
+  fp16 x fp16 -> fp16    S=1    128 x   128 x    64  ok
+  int8 x int8 -> int32   S=1    128 x   128 x    64  ok
+  fp16 x fp16 -> fp32    S=2    128 x   128 x    64  ok
+  fp16 x fp16 -> fp16    S=2    128 x   128 x    64  ok
+  int8 x int8 -> int32   S=2    128 x   128 x    64  ok
+  fp16 x fp16 -> fp32    S=1    256 x   384 x   192  ok
+  fp16 x fp16 -> fp16    S=1    256 x   384 x   192  ok
+  int8 x int8 -> int32   S=1    256 x   384 x   192  ok
+  fp16 x fp16 -> fp32    S=2    256 x   384 x   192  ok
+  fp16 x fp16 -> fp16    S=2    256 x   384 x   192  ok
+  int8 x int8 -> int32   S=2    256 x   384 x   192  ok
+  fp16 x fp16 -> fp32    S=1    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp16    S=1    512 x   128 x  1024  ok
+  int8 x int8 -> int32   S=1    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp32    S=2    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp16    S=2    512 x   128 x  1024  ok
+  int8 x int8 -> int32   S=2    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp32    S=1   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp16    S=1   1024 x  1024 x  1024  ok
+  int8 x int8 -> int32   S=1   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp32    S=2   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp16    S=2   1024 x  1024 x  1024  ok
+  int8 x int8 -> int32   S=2   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp32    S=1    384 x  1152 x  2048  ok
+  fp16 x fp16 -> fp16    S=1    384 x  1152 x  2048  ok
+  int8 x int8 -> int32   S=1    384 x  1152 x  2048  ok
+  fp16 x fp16 -> fp32    S=2    384 x  1152 x  2048  ok
+  fp16 x fp16 -> fp16    S=2    384 x  1152 x  2048  ok
+  int8 x int8 -> int32   S=2    384 x  1152 x  2048  ok
+  unaligned shape rejected: ok
+
+3. Throughput (square n x n x n, kernel time only)
+  fp16 x fp16 -> fp32    S=1  n= 1024      0.110 ms    19.59 TFLOPS   30.1% of spec   59.1% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 1024      0.109 ms    19.76 TFLOPS   30.3% of spec   59.6% of ceiling
+  fp16 x fp16 -> fp32    S=1  n= 2048      0.745 ms    23.07 TFLOPS   35.4% of spec   69.6% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 2048      0.745 ms    23.07 TFLOPS   35.4% of spec   69.5% of ceiling
+  fp16 x fp16 -> fp32    S=1  n= 4096      7.515 ms    18.29 TFLOPS   28.1% of spec   55.1% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 4096      7.715 ms    17.81 TFLOPS   27.4% of spec   53.7% of ceiling
+  fp16 x fp16 -> fp32    S=1  n= 8192     61.406 ms    17.91 TFLOPS   27.5% of spec   54.0% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 8192     64.460 ms    17.06 TFLOPS   26.2% of spec   51.4% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 1024      0.175 ms    12.30 TFLOPS   18.9% of spec   22.4% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 1024      0.170 ms    12.66 TFLOPS   19.4% of spec   23.1% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 2048      1.016 ms    16.91 TFLOPS   26.0% of spec   30.9% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 2048      0.941 ms    18.26 TFLOPS   28.0% of spec   33.3% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 4096      7.559 ms    18.18 TFLOPS   27.9% of spec   33.2% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 4096      7.340 ms    18.73 TFLOPS   28.8% of spec   34.2% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 8192     62.533 ms    17.58 TFLOPS   27.0% of spec   32.1% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 8192     61.024 ms    18.02 TFLOPS   27.7% of spec   32.9% of ceiling
+  int8 x int8 -> int32   S=1  n= 1024      0.167 ms    12.89 TOPS      9.9% of spec   11.9% of ceiling
+  int8 x int8 -> int32   S=2  n= 1024      0.164 ms    13.07 TOPS     10.0% of spec   12.1% of ceiling
+  int8 x int8 -> int32   S=1  n= 2048      0.972 ms    17.67 TOPS     13.6% of spec   16.4% of ceiling
+  int8 x int8 -> int32   S=2  n= 2048      0.896 ms    19.17 TOPS     14.7% of spec   17.8% of ceiling
+  int8 x int8 -> int32   S=1  n= 4096      6.397 ms    21.48 TOPS     16.5% of spec   19.9% of ceiling
+  int8 x int8 -> int32   S=2  n= 4096      6.523 ms    21.07 TOPS     16.2% of spec   19.5% of ceiling
+  int8 x int8 -> int32   S=1  n= 8192     53.724 ms    20.47 TOPS     15.7% of spec   19.0% of ceiling
+  int8 x int8 -> int32   S=2  n= 8192     56.240 ms    19.55 TOPS     15.0% of spec   18.1% of ceiling
+
+  CUDA-core fp32 baseline (A2-style 32x32 shared-memory tiling):
+  fp32 CUDA cores              n= 1024      2.214 ms     0.97 TFLOPS
+  fp32 CUDA cores              n= 2048     15.425 ms     1.11 TFLOPS
+  fp32 CUDA cores              n= 4096    122.941 ms     1.12 TFLOPS
+  fp32 CUDA cores              n= 8192   1002.441 ms     1.10 TFLOPS
+
+  BEST fp16->fp16: 18.73 TFLOPS (n=4096, S=2)
+  BEST fp16->fp32: 23.07 TFLOPS (n=2048, S=1) = 35.4% of spec peak, 69.6% of measured ceiling
+  BEST int8->int32: 21.48 TOPS  (n=4096, S=1) = 16.5% of spec peak, 19.9% of measured ceiling
+
+3b. GFLOP completed within one second (tensor cores, wall clock)
+  fp16 x fp16 -> fp32    n=4096: 125 GEMMs finished in 0.998 s = 17180 GFLOP (429.5 GFLOP per SM)
+  fp16 x fp16 -> fp16    n=4096: 130 GEMMs finished in 0.993 s = 17867 GFLOP (446.7 GFLOP per SM)
+
+4. Host-device transfers (pinned memory + async copies over CUDA streams)
+  fp16 x fp16 -> fp32, batch of 16 independent 2048^3 GEMMs, 4 streams
+    kernels only                11.27 ms    24.39 T/s
+    serial, pageable           131.27 ms     2.09 T/s  (537 MB moved)
+    pinned, 4 streams           28.11 ms     9.78 T/s  4.67x faster, results match
+  int8 x int8 -> int32, batch of 16 independent 2048^3 GEMMs, 4 streams
+    kernels only                11.44 ms    24.02 T/s
+    serial, pageable           103.73 ms     2.65 T/s  (403 MB moved)
+    pinned, 4 streams           24.88 ms    11.05 T/s  4.17x faster, results match
+
+5. Two-hop reachability (A2 problem): A2 dense kernel vs tensor cores
+  n = 8, expected degree = 4, m = 40
+    run 1: A2 bit-packed (CUDA cores)         34 us   tensor cores (int8)       45 us   (first run includes one-off setup)
+    outputs identical: yes
+    tensor core output: 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0
+  n = 8, expected degree = 2, m = 32
+    run 1: A2 bit-packed (CUDA cores)         14 us   tensor cores (int8)       26 us   (first run includes one-off setup)
+    outputs identical: yes
+    tensor core output: 0 1 1 1 1 1 1 1 1 0 1 1 0 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 0 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0
+  n = 4096, expected degree = 82, m = 497624
+    run 1: A2 bit-packed (CUDA cores)      95634 us   tensor cores (int8)     7616 us   (first run includes one-off setup)
+    run 2: A2 bit-packed (CUDA cores)      94237 us   tensor cores (int8)     7089 us
+    run 3: A2 bit-packed (CUDA cores)      95840 us   tensor cores (int8)     7194 us
+    outputs identical: yes
+  n = 8192, expected degree = 82, m = 1329610
+    run 1: A2 bit-packed (CUDA cores)     693014 us   tensor cores (int8)    46339 us   (first run includes one-off setup)
+    run 2: A2 bit-packed (CUDA cores)     694412 us   tensor cores (int8)    45580 us
+    outputs identical: yes
+
+Rubric checklist
+  [PASS]  50  WMMA mma_sync executes and produces correct output             all 30 shape checks exact
+  [PASS]  60  GEMM done by WMMA for (all of) the work                        every output tile via mma_sync
+  [PASS]  70  two working versions: fp32 WMMA and fp16 WMMA                  fp16->fp32 ok, fp16->fp16 ok
+  [PASS]  80  tensor core kernel beats the A2 dense kernel                   n=4096: 7089 us vs A2 94237 us (13x)
+  [PASS]  85  >= 5 GFLOP/SM within one second on tensor cores                17867 GFLOP in 1 s = 446.7 GFLOP/SM (peak 23069 GFLOPS)
+  [PASS]  90  >= 25 GOPS/SM peak with INT8 WMMA                              537 GOPS/SM (21.48 TOPS)
+  [PASS] 100  pinned memory + async transfers over CUDA streams              results match; 4.67x / 4.17x faster than pageable serial
+  (CUDA-core fp32 baseline best: 1118 GFLOPS)
+
+ALL CHECKS PASSED
+	
+Colab run 1	
+Device
+Tesla T4  (sm_75)  40 SMs  boost clock 1590 MHz  smem/block opt-in 64 KB  smem/SM 64 KB
+
+1. Tensor core peak
+                         spec (boost) measured mma ceiling
+fp16 -> fp32                  65.1 TF            40.0 TF  (61% of spec)
+fp16 -> fp16                  65.1 TF            53.0 TF  (81% of spec)
+int8 -> int32                130.3 TO           107.7 TO  (83% of spec)
+spec = SMs x boost clock x dense ops/clk/SM; the ceiling is a register-only mma_sync loop
+and shows what the card sustains at its current clock and power limit.
+
+2. Correctness vs reference GEMM (exact, integer-valued inputs)
+  fp16 x fp16 -> fp32    S=1    128 x   128 x    64  ok
+  fp16 x fp16 -> fp16    S=1    128 x   128 x    64  ok
+  int8 x int8 -> int32   S=1    128 x   128 x    64  ok
+  fp16 x fp16 -> fp32    S=2    128 x   128 x    64  ok
+  fp16 x fp16 -> fp16    S=2    128 x   128 x    64  ok
+  int8 x int8 -> int32   S=2    128 x   128 x    64  ok
+  fp16 x fp16 -> fp32    S=1    256 x   384 x   192  ok
+  fp16 x fp16 -> fp16    S=1    256 x   384 x   192  ok
+  int8 x int8 -> int32   S=1    256 x   384 x   192  ok
+  fp16 x fp16 -> fp32    S=2    256 x   384 x   192  ok
+  fp16 x fp16 -> fp16    S=2    256 x   384 x   192  ok
+  int8 x int8 -> int32   S=2    256 x   384 x   192  ok
+  fp16 x fp16 -> fp32    S=1    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp16    S=1    512 x   128 x  1024  ok
+  int8 x int8 -> int32   S=1    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp32    S=2    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp16    S=2    512 x   128 x  1024  ok
+  int8 x int8 -> int32   S=2    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp32    S=1   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp16    S=1   1024 x  1024 x  1024  ok
+  int8 x int8 -> int32   S=1   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp32    S=2   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp16    S=2   1024 x  1024 x  1024  ok
+  int8 x int8 -> int32   S=2   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp32    S=1    384 x  1152 x  2048  ok
+  fp16 x fp16 -> fp16    S=1    384 x  1152 x  2048  ok
+  int8 x int8 -> int32   S=1    384 x  1152 x  2048  ok
+  fp16 x fp16 -> fp32    S=2    384 x  1152 x  2048  ok
+  fp16 x fp16 -> fp16    S=2    384 x  1152 x  2048  ok
+  int8 x int8 -> int32   S=2    384 x  1152 x  2048  ok
+  unaligned shape rejected: ok
+
+3. Throughput (square n x n x n, kernel time only)
+  fp16 x fp16 -> fp32    S=1  n= 1024      0.110 ms    19.51 TFLOPS   30.0% of spec   48.8% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 1024      0.109 ms    19.71 TFLOPS   30.3% of spec   49.3% of ceiling
+  fp16 x fp16 -> fp32    S=1  n= 2048      0.746 ms    23.04 TFLOPS   35.4% of spec   57.6% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 2048      0.748 ms    22.96 TFLOPS   35.3% of spec   57.4% of ceiling
+  fp16 x fp16 -> fp32    S=1  n= 4096      7.339 ms    18.73 TFLOPS   28.8% of spec   46.8% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 4096      7.583 ms    18.12 TFLOPS   27.8% of spec   45.3% of ceiling
+  fp16 x fp16 -> fp32    S=1  n= 8192     61.886 ms    17.77 TFLOPS   27.3% of spec   44.4% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 8192     69.113 ms    15.91 TFLOPS   24.4% of spec   39.8% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 1024      0.189 ms    11.35 TFLOPS   17.4% of spec   21.4% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 1024      0.183 ms    11.74 TFLOPS   18.0% of spec   22.1% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 2048      1.098 ms    15.65 TFLOPS   24.0% of spec   29.5% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 2048      0.959 ms    17.91 TFLOPS   27.5% of spec   33.8% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 4096      7.391 ms    18.60 TFLOPS   28.6% of spec   35.1% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 4096      7.173 ms    19.16 TFLOPS   29.4% of spec   36.1% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 8192     63.011 ms    17.45 TFLOPS   26.8% of spec   32.9% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 8192     62.335 ms    17.64 TFLOPS   27.1% of spec   33.3% of ceiling
+  int8 x int8 -> int32   S=1  n= 1024      0.160 ms    13.38 TOPS     10.3% of spec   12.4% of ceiling
+  int8 x int8 -> int32   S=2  n= 1024      0.158 ms    13.58 TOPS     10.4% of spec   12.6% of ceiling
+  int8 x int8 -> int32   S=1  n= 2048      0.932 ms    18.43 TOPS     14.1% of spec   17.1% of ceiling
+  int8 x int8 -> int32   S=2  n= 2048      0.869 ms    19.77 TOPS     15.2% of spec   18.4% of ceiling
+  int8 x int8 -> int32   S=1  n= 4096      6.366 ms    21.59 TOPS     16.6% of spec   20.1% of ceiling
+  int8 x int8 -> int32   S=2  n= 4096      6.412 ms    21.44 TOPS     16.5% of spec   19.9% of ceiling
+  int8 x int8 -> int32   S=1  n= 8192     54.612 ms    20.13 TOPS     15.5% of spec   18.7% of ceiling
+  int8 x int8 -> int32   S=2  n= 8192     55.150 ms    19.94 TOPS     15.3% of spec   18.5% of ceiling
+
+  CUDA-core fp32 baseline (A2-style 32x32 shared-memory tiling):
+  fp32 CUDA cores              n= 1024      2.160 ms     0.99 TFLOPS
+  fp32 CUDA cores              n= 2048     15.095 ms     1.14 TFLOPS
+  fp32 CUDA cores              n= 4096    119.418 ms     1.15 TFLOPS
+  fp32 CUDA cores              n= 8192    967.167 ms     1.14 TFLOPS
+
+  BEST fp16->fp16: 19.16 TFLOPS (n=4096, S=2)
+  BEST fp16->fp32: 23.04 TFLOPS (n=2048, S=1) = 35.4% of spec peak, 57.6% of measured ceiling
+  BEST int8->int32: 21.59 TOPS  (n=4096, S=1) = 16.6% of spec peak, 20.1% of measured ceiling
+
+3b. GFLOP completed within one second (tensor cores, wall clock)
+  fp16 x fp16 -> fp32    n=4096: 127 GEMMs finished in 0.997 s = 17455 GFLOP (436.4 GFLOP per SM)
+  fp16 x fp16 -> fp16    n=4096: 138 GEMMs finished in 0.995 s = 18967 GFLOP (474.2 GFLOP per SM)
+
+4. Host-device transfers (pinned memory + async copies over CUDA streams)
+  fp16 x fp16 -> fp32, batch of 16 independent 2048^3 GEMMs, 4 streams
+    kernels only                11.33 ms    24.26 T/s
+    serial, pageable           128.77 ms     2.13 T/s  (537 MB moved)
+    pinned, 4 streams           26.53 ms    10.36 T/s  4.85x faster, results match
+  int8 x int8 -> int32, batch of 16 independent 2048^3 GEMMs, 4 streams
+    kernels only                11.47 ms    23.97 T/s
+    serial, pageable           103.63 ms     2.65 T/s  (403 MB moved)
+    pinned, 4 streams           24.01 ms    11.45 T/s  4.32x faster, results match
+
+5. Two-hop reachability (A2 problem): A2 dense kernel vs tensor cores
+  n = 8, expected degree = 4, m = 40
+    run 1: A2 bit-packed (CUDA cores)         36 us   tensor cores (int8)       44 us   (first run includes one-off setup)
+    outputs identical: yes
+    tensor core output: 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0
+  n = 8, expected degree = 2, m = 32
+    run 1: A2 bit-packed (CUDA cores)         15 us   tensor cores (int8)       27 us   (first run includes one-off setup)
+    outputs identical: yes
+    tensor core output: 0 1 1 1 1 1 1 1 1 0 1 1 0 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 0 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0
+  n = 4096, expected degree = 82, m = 497624
+    run 1: A2 bit-packed (CUDA cores)      91834 us   tensor cores (int8)     7249 us   (first run includes one-off setup)
+    run 2: A2 bit-packed (CUDA cores)      93208 us   tensor cores (int8)     7033 us
+    run 3: A2 bit-packed (CUDA cores)      92496 us   tensor cores (int8)     6965 us
+    outputs identical: yes
+  n = 8192, expected degree = 82, m = 1329610
+    run 1: A2 bit-packed (CUDA cores)     676783 us   tensor cores (int8)    46288 us   (first run includes one-off setup)
+    run 2: A2 bit-packed (CUDA cores)     677608 us   tensor cores (int8)    45707 us
+    outputs identical: yes
+
+Rubric checklist
+  [PASS]  50  WMMA mma_sync executes and produces correct output             all 30 shape checks exact
+  [PASS]  60  GEMM done by WMMA for (all of) the work                        every output tile via mma_sync
+  [PASS]  70  two working versions: fp32 WMMA and fp16 WMMA                  fp16->fp32 ok, fp16->fp16 ok
+  [PASS]  80  tensor core kernel beats the A2 dense kernel                   n=4096: 6965 us vs A2 92496 us (13x)
+  [PASS]  85  >= 5 GFLOP/SM within one second on tensor cores                18967 GFLOP in 1 s = 474.2 GFLOP/SM (peak 23040 GFLOPS)
+  [PASS]  90  >= 25 GOPS/SM peak with INT8 WMMA                              540 GOPS/SM (21.59 TOPS)
+  [PASS] 100  pinned memory + async transfers over CUDA streams              results match; 4.85x / 4.32x faster than pageable serial
+  (CUDA-core fp32 baseline best: 1151 GFLOPS)
+
+ALL CHECKS PASSED
+	
+Colab run 2	
+Device
+Tesla T4  (sm_75)  40 SMs  boost clock 1590 MHz  smem/block opt-in 64 KB  smem/SM 64 KB
+
+1. Tensor core peak
+                         spec (boost) measured mma ceiling
+fp16 -> fp32                  65.1 TF            40.5 TF  (62% of spec)
+fp16 -> fp16                  65.1 TF            58.2 TF  (89% of spec)
+int8 -> int32                130.3 TO           103.7 TO  (80% of spec)
+spec = SMs x boost clock x dense ops/clk/SM; the ceiling is a register-only mma_sync loop
+and shows what the card sustains at its current clock and power limit.
+
+2. Correctness vs reference GEMM (exact, integer-valued inputs)
+  fp16 x fp16 -> fp32    S=1    128 x   128 x    64  ok
+  fp16 x fp16 -> fp16    S=1    128 x   128 x    64  ok
+  int8 x int8 -> int32   S=1    128 x   128 x    64  ok
+  fp16 x fp16 -> fp32    S=2    128 x   128 x    64  ok
+  fp16 x fp16 -> fp16    S=2    128 x   128 x    64  ok
+  int8 x int8 -> int32   S=2    128 x   128 x    64  ok
+  fp16 x fp16 -> fp32    S=1    256 x   384 x   192  ok
+  fp16 x fp16 -> fp16    S=1    256 x   384 x   192  ok
+  int8 x int8 -> int32   S=1    256 x   384 x   192  ok
+  fp16 x fp16 -> fp32    S=2    256 x   384 x   192  ok
+  fp16 x fp16 -> fp16    S=2    256 x   384 x   192  ok
+  int8 x int8 -> int32   S=2    256 x   384 x   192  ok
+  fp16 x fp16 -> fp32    S=1    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp16    S=1    512 x   128 x  1024  ok
+  int8 x int8 -> int32   S=1    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp32    S=2    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp16    S=2    512 x   128 x  1024  ok
+  int8 x int8 -> int32   S=2    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp32    S=1   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp16    S=1   1024 x  1024 x  1024  ok
+  int8 x int8 -> int32   S=1   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp32    S=2   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp16    S=2   1024 x  1024 x  1024  ok
+  int8 x int8 -> int32   S=2   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp32    S=1    384 x  1152 x  2048  ok
+  fp16 x fp16 -> fp16    S=1    384 x  1152 x  2048  ok
+  int8 x int8 -> int32   S=1    384 x  1152 x  2048  ok
+  fp16 x fp16 -> fp32    S=2    384 x  1152 x  2048  ok
+  fp16 x fp16 -> fp16    S=2    384 x  1152 x  2048  ok
+  int8 x int8 -> int32   S=2    384 x  1152 x  2048  ok
+  unaligned shape rejected: ok
+
+3. Throughput (square n x n x n, kernel time only)
+  fp16 x fp16 -> fp32    S=1  n= 1024      0.110 ms    19.56 TFLOPS   30.0% of spec   48.3% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 1024      0.109 ms    19.67 TFLOPS   30.2% of spec   48.5% of ceiling
+  fp16 x fp16 -> fp32    S=1  n= 2048      0.748 ms    22.95 TFLOPS   35.2% of spec   56.6% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 2048      0.759 ms    22.65 TFLOPS   34.8% of spec   55.9% of ceiling
+  fp16 x fp16 -> fp32    S=1  n= 4096      7.486 ms    18.36 TFLOPS   28.2% of spec   45.3% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 4096      7.626 ms    18.02 TFLOPS   27.7% of spec   44.5% of ceiling
+  fp16 x fp16 -> fp32    S=1  n= 8192     62.829 ms    17.50 TFLOPS   26.9% of spec   43.2% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 8192     67.119 ms    16.38 TFLOPS   25.2% of spec   40.4% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 1024      0.192 ms    11.17 TFLOPS   17.2% of spec   19.2% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 1024      0.186 ms    11.57 TFLOPS   17.8% of spec   19.9% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 2048      1.072 ms    16.03 TFLOPS   24.6% of spec   27.5% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 2048      0.957 ms    17.95 TFLOPS   27.6% of spec   30.8% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 4096      7.415 ms    18.53 TFLOPS   28.5% of spec   31.8% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 4096      7.231 ms    19.01 TFLOPS   29.2% of spec   32.6% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 8192     63.322 ms    17.36 TFLOPS   26.7% of spec   29.8% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 8192     59.023 ms    18.63 TFLOPS   28.6% of spec   32.0% of ceiling
+  int8 x int8 -> int32   S=1  n= 1024      0.164 ms    13.08 TOPS     10.0% of spec   12.6% of ceiling
+  int8 x int8 -> int32   S=2  n= 1024      0.162 ms    13.25 TOPS     10.2% of spec   12.8% of ceiling
+  int8 x int8 -> int32   S=1  n= 2048      0.974 ms    17.65 TOPS     13.5% of spec   17.0% of ceiling
+  int8 x int8 -> int32   S=2  n= 2048      0.893 ms    19.24 TOPS     14.8% of spec   18.5% of ceiling
+  int8 x int8 -> int32   S=1  n= 4096      6.436 ms    21.36 TOPS     16.4% of spec   20.6% of ceiling
+  int8 x int8 -> int32   S=2  n= 4096      6.423 ms    21.40 TOPS     16.4% of spec   20.6% of ceiling
+  int8 x int8 -> int32   S=1  n= 8192     54.738 ms    20.09 TOPS     15.4% of spec   19.4% of ceiling
+  int8 x int8 -> int32   S=2  n= 8192     55.640 ms    19.76 TOPS     15.2% of spec   19.0% of ceiling
+
+  CUDA-core fp32 baseline (A2-style 32x32 shared-memory tiling):
+  fp32 CUDA cores              n= 1024      2.158 ms     1.00 TFLOPS
+  fp32 CUDA cores              n= 2048     15.168 ms     1.13 TFLOPS
+  fp32 CUDA cores              n= 4096    120.817 ms     1.14 TFLOPS
+  fp32 CUDA cores              n= 8192    975.690 ms     1.13 TFLOPS
+
+  BEST fp16->fp16: 19.01 TFLOPS (n=4096, S=2)
+  BEST fp16->fp32: 22.95 TFLOPS (n=2048, S=1) = 35.2% of spec peak, 56.6% of measured ceiling
+  BEST int8->int32: 21.40 TOPS  (n=4096, S=2) = 16.4% of spec peak, 20.6% of measured ceiling
+
+3b. GFLOP completed within one second (tensor cores, wall clock)
+  fp16 x fp16 -> fp32    n=4096: 129 GEMMs finished in 0.995 s = 17730 GFLOP (443.2 GFLOP per SM)
+  fp16 x fp16 -> fp16    n=4096: 134 GEMMs finished in 0.993 s = 18417 GFLOP (460.4 GFLOP per SM)
+
+4. Host-device transfers (pinned memory + async copies over CUDA streams)
+  fp16 x fp16 -> fp32, batch of 16 independent 2048^3 GEMMs, 4 streams
+    kernels only                11.32 ms    24.29 T/s
+    serial, pageable           144.29 ms     1.91 T/s  (537 MB moved)
+    pinned, 4 streams           26.63 ms    10.32 T/s  5.42x faster, results match
+  int8 x int8 -> int32, batch of 16 independent 2048^3 GEMMs, 4 streams
+    kernels only                17.59 ms    15.63 T/s
+    serial, pageable           107.64 ms     2.55 T/s  (403 MB moved)
+    pinned, 4 streams           24.39 ms    11.27 T/s  4.41x faster, results match
+
+5. Two-hop reachability (A2 problem): A2 dense kernel vs tensor cores
+  n = 8, expected degree = 4, m = 40
+    run 1: A2 bit-packed (CUDA cores)         39 us   tensor cores (int8)       97 us   (first run includes one-off setup)
+    outputs identical: yes
+    tensor core output: 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0
+  n = 8, expected degree = 2, m = 32
+    run 1: A2 bit-packed (CUDA cores)         19 us   tensor cores (int8)       30 us   (first run includes one-off setup)
+    outputs identical: yes
+    tensor core output: 0 1 1 1 1 1 1 1 1 0 1 1 0 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 0 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0
+  n = 4096, expected degree = 82, m = 497624
+    run 1: A2 bit-packed (CUDA cores)     105188 us   tensor cores (int8)     8782 us   (first run includes one-off setup)
+    run 2: A2 bit-packed (CUDA cores)      93414 us   tensor cores (int8)     7023 us
+    run 3: A2 bit-packed (CUDA cores)      94595 us   tensor cores (int8)     7107 us
+    outputs identical: yes
+  n = 8192, expected degree = 82, m = 1329610
+    run 1: A2 bit-packed (CUDA cores)     682729 us   tensor cores (int8)    46377 us   (first run includes one-off setup)
+    run 2: A2 bit-packed (CUDA cores)     682830 us   tensor cores (int8)    45809 us
+    outputs identical: yes
+
+Rubric checklist
+  [PASS]  50  WMMA mma_sync executes and produces correct output             all 30 shape checks exact
+  [PASS]  60  GEMM done by WMMA for (all of) the work                        every output tile via mma_sync
+  [PASS]  70  two working versions: fp32 WMMA and fp16 WMMA                  fp16->fp32 ok, fp16->fp16 ok
+  [PASS]  80  tensor core kernel beats the A2 dense kernel                   n=4096: 7023 us vs A2 93414 us (13x)
+  [PASS]  85  >= 5 GFLOP/SM within one second on tensor cores                18417 GFLOP in 1 s = 460.4 GFLOP/SM (peak 22952 GFLOPS)
+  [PASS]  90  >= 25 GOPS/SM peak with INT8 WMMA                              535 GOPS/SM (21.40 TOPS)
+  [PASS] 100  pinned memory + async transfers over CUDA streams              results match; 5.42x / 4.41x faster than pageable serial
+  (CUDA-core fp32 baseline best: 1138 GFLOPS)
+
+ALL CHECKS PASSED
+	
+Colab run 3	
+Device
+Tesla T4  (sm_75)  40 SMs  boost clock 1590 MHz  smem/block opt-in 64 KB  smem/SM 64 KB
+
+1. Tensor core peak
+                         spec (boost) measured mma ceiling
+fp16 -> fp32                  65.1 TF            35.4 TF  (54% of spec)
+fp16 -> fp16                  65.1 TF            38.6 TF  (59% of spec)
+int8 -> int32                130.3 TO            98.4 TO  (76% of spec)
+spec = SMs x boost clock x dense ops/clk/SM; the ceiling is a register-only mma_sync loop
+and shows what the card sustains at its current clock and power limit.
+
+2. Correctness vs reference GEMM (exact, integer-valued inputs)
+  fp16 x fp16 -> fp32    S=1    128 x   128 x    64  ok
+  fp16 x fp16 -> fp16    S=1    128 x   128 x    64  ok
+  int8 x int8 -> int32   S=1    128 x   128 x    64  ok
+  fp16 x fp16 -> fp32    S=2    128 x   128 x    64  ok
+  fp16 x fp16 -> fp16    S=2    128 x   128 x    64  ok
+  int8 x int8 -> int32   S=2    128 x   128 x    64  ok
+  fp16 x fp16 -> fp32    S=1    256 x   384 x   192  ok
+  fp16 x fp16 -> fp16    S=1    256 x   384 x   192  ok
+  int8 x int8 -> int32   S=1    256 x   384 x   192  ok
+  fp16 x fp16 -> fp32    S=2    256 x   384 x   192  ok
+  fp16 x fp16 -> fp16    S=2    256 x   384 x   192  ok
+  int8 x int8 -> int32   S=2    256 x   384 x   192  ok
+  fp16 x fp16 -> fp32    S=1    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp16    S=1    512 x   128 x  1024  ok
+  int8 x int8 -> int32   S=1    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp32    S=2    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp16    S=2    512 x   128 x  1024  ok
+  int8 x int8 -> int32   S=2    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp32    S=1   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp16    S=1   1024 x  1024 x  1024  ok
+  int8 x int8 -> int32   S=1   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp32    S=2   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp16    S=2   1024 x  1024 x  1024  ok
+  int8 x int8 -> int32   S=2   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp32    S=1    384 x  1152 x  2048  ok
+  fp16 x fp16 -> fp16    S=1    384 x  1152 x  2048  ok
+  int8 x int8 -> int32   S=1    384 x  1152 x  2048  ok
+  fp16 x fp16 -> fp32    S=2    384 x  1152 x  2048  ok
+  fp16 x fp16 -> fp16    S=2    384 x  1152 x  2048  ok
+  int8 x int8 -> int32   S=2    384 x  1152 x  2048  ok
+  unaligned shape rejected: ok
+
+3. Throughput (square n x n x n, kernel time only)
+  fp16 x fp16 -> fp32    S=1  n= 1024      0.110 ms    19.55 TFLOPS   30.0% of spec   55.3% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 1024      0.109 ms    19.65 TFLOPS   30.2% of spec   55.6% of ceiling
+  fp16 x fp16 -> fp32    S=1  n= 2048      0.751 ms    22.88 TFLOPS   35.1% of spec   64.7% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 2048      0.756 ms    22.71 TFLOPS   34.9% of spec   64.2% of ceiling
+  fp16 x fp16 -> fp32    S=1  n= 4096      7.724 ms    17.79 TFLOPS   27.3% of spec   50.3% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 4096      7.616 ms    18.04 TFLOPS   27.7% of spec   51.0% of ceiling
+  fp16 x fp16 -> fp32    S=1  n= 8192     62.773 ms    17.52 TFLOPS   26.9% of spec   49.5% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 8192     68.133 ms    16.14 TFLOPS   24.8% of spec   45.6% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 1024      0.199 ms    10.80 TFLOPS   16.6% of spec   28.0% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 1024      0.190 ms    11.29 TFLOPS   17.3% of spec   29.3% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 2048      1.069 ms    16.06 TFLOPS   24.7% of spec   41.7% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 2048      0.967 ms    17.76 TFLOPS   27.3% of spec   46.1% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 4096      7.493 ms    18.34 TFLOPS   28.2% of spec   47.6% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 4096      7.360 ms    18.67 TFLOPS   28.7% of spec   48.4% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 8192     64.046 ms    17.17 TFLOPS   26.4% of spec   44.5% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 8192     63.635 ms    17.28 TFLOPS   26.5% of spec   44.8% of ceiling
+  int8 x int8 -> int32   S=1  n= 1024      0.194 ms    11.07 TOPS      8.5% of spec   11.2% of ceiling
+  int8 x int8 -> int32   S=2  n= 1024      0.176 ms    12.19 TOPS      9.4% of spec   12.4% of ceiling
+  int8 x int8 -> int32   S=1  n= 2048      1.075 ms    15.99 TOPS     12.3% of spec   16.2% of ceiling
+  int8 x int8 -> int32   S=2  n= 2048      0.933 ms    18.42 TOPS     14.1% of spec   18.7% of ceiling
+  int8 x int8 -> int32   S=1  n= 4096      6.483 ms    21.20 TOPS     16.3% of spec   21.5% of ceiling
+  int8 x int8 -> int32   S=2  n= 4096      6.524 ms    21.07 TOPS     16.2% of spec   21.4% of ceiling
+  int8 x int8 -> int32   S=1  n= 8192     54.129 ms    20.31 TOPS     15.6% of spec   20.6% of ceiling
+  int8 x int8 -> int32   S=2  n= 8192     56.980 ms    19.30 TOPS     14.8% of spec   19.6% of ceiling
+
+  CUDA-core fp32 baseline (A2-style 32x32 shared-memory tiling):
+  fp32 CUDA cores              n= 1024      2.193 ms     0.98 TFLOPS
+  fp32 CUDA cores              n= 2048     15.424 ms     1.11 TFLOPS
+  fp32 CUDA cores              n= 4096    122.411 ms     1.12 TFLOPS
+  fp32 CUDA cores              n= 8192    998.960 ms     1.10 TFLOPS
+
+  BEST fp16->fp16: 18.67 TFLOPS (n=4096, S=2)
+  BEST fp16->fp32: 22.88 TFLOPS (n=2048, S=1) = 35.1% of spec peak, 64.7% of measured ceiling
+  BEST int8->int32: 21.20 TOPS  (n=4096, S=1) = 16.3% of spec peak, 21.5% of measured ceiling
+
+3b. GFLOP completed within one second (tensor cores, wall clock)
+  fp16 x fp16 -> fp32    n=4096: 127 GEMMs finished in 0.994 s = 17455 GFLOP (436.4 GFLOP per SM)
+  fp16 x fp16 -> fp16    n=4096: 132 GEMMs finished in 0.997 s = 18142 GFLOP (453.5 GFLOP per SM)
+
+4. Host-device transfers (pinned memory + async copies over CUDA streams)
+  fp16 x fp16 -> fp32, batch of 16 independent 2048^3 GEMMs, 4 streams
+    kernels only                11.34 ms    24.25 T/s
+    serial, pageable           142.49 ms     1.93 T/s  (537 MB moved)
+    pinned, 4 streams           26.55 ms    10.35 T/s  5.37x faster, results match
+  int8 x int8 -> int32, batch of 16 independent 2048^3 GEMMs, 4 streams
+    kernels only                11.41 ms    24.09 T/s
+    serial, pageable           104.96 ms     2.62 T/s  (403 MB moved)
+    pinned, 4 streams           24.02 ms    11.44 T/s  4.37x faster, results match
+
+5. Two-hop reachability (A2 problem): A2 dense kernel vs tensor cores
+  n = 8, expected degree = 4, m = 40
+    run 1: A2 bit-packed (CUDA cores)         40 us   tensor cores (int8)       44 us   (first run includes one-off setup)
+    outputs identical: yes
+    tensor core output: 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0
+  n = 8, expected degree = 2, m = 32
+    run 1: A2 bit-packed (CUDA cores)         16 us   tensor cores (int8)       26 us   (first run includes one-off setup)
+    outputs identical: yes
+    tensor core output: 0 1 1 1 1 1 1 1 1 0 1 1 0 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 0 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0
+  n = 4096, expected degree = 82, m = 497624
+    run 1: A2 bit-packed (CUDA cores)      95651 us   tensor cores (int8)     7529 us   (first run includes one-off setup)
+    run 2: A2 bit-packed (CUDA cores)      97129 us   tensor cores (int8)     7031 us
+    run 3: A2 bit-packed (CUDA cores)      94868 us   tensor cores (int8)     7258 us
+    outputs identical: yes
+  n = 8192, expected degree = 82, m = 1329610
+    run 1: A2 bit-packed (CUDA cores)     688879 us   tensor cores (int8)    46597 us   (first run includes one-off setup)
+    run 2: A2 bit-packed (CUDA cores)     691027 us   tensor cores (int8)    46381 us
+    outputs identical: yes
+
+Rubric checklist
+  [PASS]  50  WMMA mma_sync executes and produces correct output             all 30 shape checks exact
+  [PASS]  60  GEMM done by WMMA for (all of) the work                        every output tile via mma_sync
+  [PASS]  70  two working versions: fp32 WMMA and fp16 WMMA                  fp16->fp32 ok, fp16->fp16 ok
+  [PASS]  80  tensor core kernel beats the A2 dense kernel                   n=4096: 7031 us vs A2 94868 us (13x)
+  [PASS]  85  >= 5 GFLOP/SM within one second on tensor cores                18142 GFLOP in 1 s = 453.5 GFLOP/SM (peak 22876 GFLOPS)
+  [PASS]  90  >= 25 GOPS/SM peak with INT8 WMMA                              530 GOPS/SM (21.20 TOPS)
+  [PASS] 100  pinned memory + async transfers over CUDA streams              results match; 5.37x / 4.37x faster than pageable serial
+  (CUDA-core fp32 baseline best: 1123 GFLOPS)
+
+ALL CHECKS PASSED
+	
+Colab run 4	
+Device
+Tesla T4  (sm_75)  40 SMs  boost clock 1590 MHz  smem/block opt-in 64 KB  smem/SM 64 KB
+
+1. Tensor core peak
+                         spec (boost) measured mma ceiling
+fp16 -> fp32                  65.1 TF            30.7 TF  (47% of spec)
+fp16 -> fp16                  65.1 TF            54.2 TF  (83% of spec)
+int8 -> int32                130.3 TO           101.0 TO  (78% of spec)
+spec = SMs x boost clock x dense ops/clk/SM; the ceiling is a register-only mma_sync loop
+and shows what the card sustains at its current clock and power limit.
+
+2. Correctness vs reference GEMM (exact, integer-valued inputs)
+  fp16 x fp16 -> fp32    S=1    128 x   128 x    64  ok
+  fp16 x fp16 -> fp16    S=1    128 x   128 x    64  ok
+  int8 x int8 -> int32   S=1    128 x   128 x    64  ok
+  fp16 x fp16 -> fp32    S=2    128 x   128 x    64  ok
+  fp16 x fp16 -> fp16    S=2    128 x   128 x    64  ok
+  int8 x int8 -> int32   S=2    128 x   128 x    64  ok
+  fp16 x fp16 -> fp32    S=1    256 x   384 x   192  ok
+  fp16 x fp16 -> fp16    S=1    256 x   384 x   192  ok
+  int8 x int8 -> int32   S=1    256 x   384 x   192  ok
+  fp16 x fp16 -> fp32    S=2    256 x   384 x   192  ok
+  fp16 x fp16 -> fp16    S=2    256 x   384 x   192  ok
+  int8 x int8 -> int32   S=2    256 x   384 x   192  ok
+  fp16 x fp16 -> fp32    S=1    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp16    S=1    512 x   128 x  1024  ok
+  int8 x int8 -> int32   S=1    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp32    S=2    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp16    S=2    512 x   128 x  1024  ok
+  int8 x int8 -> int32   S=2    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp32    S=1   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp16    S=1   1024 x  1024 x  1024  ok
+  int8 x int8 -> int32   S=1   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp32    S=2   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp16    S=2   1024 x  1024 x  1024  ok
+  int8 x int8 -> int32   S=2   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp32    S=1    384 x  1152 x  2048  ok
+  fp16 x fp16 -> fp16    S=1    384 x  1152 x  2048  ok
+  int8 x int8 -> int32   S=1    384 x  1152 x  2048  ok
+  fp16 x fp16 -> fp32    S=2    384 x  1152 x  2048  ok
+  fp16 x fp16 -> fp16    S=2    384 x  1152 x  2048  ok
+  int8 x int8 -> int32   S=2    384 x  1152 x  2048  ok
+  unaligned shape rejected: ok
+
+3. Throughput (square n x n x n, kernel time only)
+  fp16 x fp16 -> fp32    S=1  n= 1024      0.109 ms    19.64 TFLOPS   30.2% of spec   63.9% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 1024      0.108 ms    19.82 TFLOPS   30.4% of spec   64.5% of ceiling
+  fp16 x fp16 -> fp32    S=1  n= 2048      0.747 ms    23.00 TFLOPS   35.3% of spec   74.9% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 2048      0.773 ms    22.22 TFLOPS   34.1% of spec   72.3% of ceiling
+  fp16 x fp16 -> fp32    S=1  n= 4096      8.055 ms    17.06 TFLOPS   26.2% of spec   55.6% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 4096      7.939 ms    17.31 TFLOPS   26.6% of spec   56.4% of ceiling
+  fp16 x fp16 -> fp32    S=1  n= 8192     64.673 ms    17.00 TFLOPS   26.1% of spec   55.4% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 8192     68.464 ms    16.06 TFLOPS   24.7% of spec   52.3% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 1024      0.201 ms    10.69 TFLOPS   16.4% of spec   19.7% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 1024      0.195 ms    11.02 TFLOPS   16.9% of spec   20.3% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 2048      1.132 ms    15.17 TFLOPS   23.3% of spec   28.0% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 2048      1.002 ms    17.14 TFLOPS   26.3% of spec   31.6% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 4096      8.009 ms    17.16 TFLOPS   26.4% of spec   31.7% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 4096      7.981 ms    17.22 TFLOPS   26.4% of spec   31.8% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 8192     66.773 ms    16.47 TFLOPS   25.3% of spec   30.4% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 8192     66.978 ms    16.42 TFLOPS   25.2% of spec   30.3% of ceiling
+  int8 x int8 -> int32   S=1  n= 1024      0.168 ms    12.81 TOPS      9.8% of spec   12.7% of ceiling
+  int8 x int8 -> int32   S=2  n= 1024      0.165 ms    13.01 TOPS     10.0% of spec   12.9% of ceiling
+  int8 x int8 -> int32   S=1  n= 2048      1.032 ms    16.65 TOPS     12.8% of spec   16.5% of ceiling
+  int8 x int8 -> int32   S=2  n= 2048      0.933 ms    18.41 TOPS     14.1% of spec   18.2% of ceiling
+  int8 x int8 -> int32   S=1  n= 4096      6.774 ms    20.29 TOPS     15.6% of spec   20.1% of ceiling
+  int8 x int8 -> int32   S=2  n= 4096      6.975 ms    19.70 TOPS     15.1% of spec   19.5% of ceiling
+  int8 x int8 -> int32   S=1  n= 8192     59.012 ms    18.63 TOPS     14.3% of spec   18.5% of ceiling
+  int8 x int8 -> int32   S=2  n= 8192     60.595 ms    18.15 TOPS     13.9% of spec   18.0% of ceiling
+
+  CUDA-core fp32 baseline (A2-style 32x32 shared-memory tiling):
+  fp32 CUDA cores              n= 1024      2.331 ms     0.92 TFLOPS
+  fp32 CUDA cores              n= 2048     16.320 ms     1.05 TFLOPS
+  fp32 CUDA cores              n= 4096    129.275 ms     1.06 TFLOPS
+  fp32 CUDA cores              n= 8192   1055.975 ms     1.04 TFLOPS
+
+  BEST fp16->fp16: 17.22 TFLOPS (n=4096, S=2)
+  BEST fp16->fp32: 23.00 TFLOPS (n=2048, S=1) = 35.3% of spec peak, 74.9% of measured ceiling
+  BEST int8->int32: 20.29 TOPS  (n=4096, S=1) = 15.6% of spec peak, 20.1% of measured ceiling
+
+3b. GFLOP completed within one second (tensor cores, wall clock)
+  fp16 x fp16 -> fp32    n=4096: 120 GEMMs finished in 0.995 s = 16493 GFLOP (412.3 GFLOP per SM)
+  fp16 x fp16 -> fp16    n=4096: 121 GEMMs finished in 0.996 s = 16630 GFLOP (415.8 GFLOP per SM)
+
+4. Host-device transfers (pinned memory + async copies over CUDA streams)
+  fp16 x fp16 -> fp32, batch of 16 independent 2048^3 GEMMs, 4 streams
+    kernels only                11.31 ms    24.31 T/s
+    serial, pageable           135.25 ms     2.03 T/s  (537 MB moved)
+    pinned, 4 streams           29.08 ms     9.45 T/s  4.65x faster, results match
+  int8 x int8 -> int32, batch of 16 independent 2048^3 GEMMs, 4 streams
+    kernels only                11.47 ms    23.96 T/s
+    serial, pageable           109.92 ms     2.50 T/s  (403 MB moved)
+    pinned, 4 streams           25.05 ms    10.97 T/s  4.39x faster, results match
+
+5. Two-hop reachability (A2 problem): A2 dense kernel vs tensor cores
+  n = 8, expected degree = 4, m = 40
+    run 1: A2 bit-packed (CUDA cores)         35 us   tensor cores (int8)       46 us   (first run includes one-off setup)
+    outputs identical: yes
+    tensor core output: 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0
+  n = 8, expected degree = 2, m = 32
+    run 1: A2 bit-packed (CUDA cores)         15 us   tensor cores (int8)       28 us   (first run includes one-off setup)
+    outputs identical: yes
+    tensor core output: 0 1 1 1 1 1 1 1 1 0 1 1 0 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 0 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0
+  n = 4096, expected degree = 82, m = 497624
+    run 1: A2 bit-packed (CUDA cores)      98783 us   tensor cores (int8)     8026 us   (first run includes one-off setup)
+    run 2: A2 bit-packed (CUDA cores)      98123 us   tensor cores (int8)     7096 us
+    run 3: A2 bit-packed (CUDA cores)      98253 us   tensor cores (int8)     7423 us
+    outputs identical: yes
+  n = 8192, expected degree = 82, m = 1329610
+    run 1: A2 bit-packed (CUDA cores)     726603 us   tensor cores (int8)    47289 us   (first run includes one-off setup)
+    run 2: A2 bit-packed (CUDA cores)     729012 us   tensor cores (int8)    46698 us
+    outputs identical: yes
+
+Rubric checklist
+  [PASS]  50  WMMA mma_sync executes and produces correct output             all 30 shape checks exact
+  [PASS]  60  GEMM done by WMMA for (all of) the work                        every output tile via mma_sync
+  [PASS]  70  two working versions: fp32 WMMA and fp16 WMMA                  fp16->fp32 ok, fp16->fp16 ok
+  [PASS]  80  tensor core kernel beats the A2 dense kernel                   n=4096: 7096 us vs A2 98123 us (14x)
+  [PASS]  85  >= 5 GFLOP/SM within one second on tensor cores                16630 GFLOP in 1 s = 415.8 GFLOP/SM (peak 22999 GFLOPS)
+  [PASS]  90  >= 25 GOPS/SM peak with INT8 WMMA                              507 GOPS/SM (20.29 TOPS)
+  [PASS] 100  pinned memory + async transfers over CUDA streams              results match; 4.65x / 4.39x faster than pageable serial
+  (CUDA-core fp32 baseline best: 1063 GFLOPS)
+
+ALL CHECKS PASSED
+	
+Colab run 5	
+Device
+Tesla T4  (sm_75)  40 SMs  boost clock 1590 MHz  smem/block opt-in 64 KB  smem/SM 64 KB
+
+1. Tensor core peak
+                         spec (boost) measured mma ceiling
+fp16 -> fp32                  65.1 TF            31.9 TF  (49% of spec)
+fp16 -> fp16                  65.1 TF            53.9 TF  (83% of spec)
+int8 -> int32                130.3 TO           104.8 TO  (80% of spec)
+spec = SMs x boost clock x dense ops/clk/SM; the ceiling is a register-only mma_sync loop
+and shows what the card sustains at its current clock and power limit.
+
+2. Correctness vs reference GEMM (exact, integer-valued inputs)
+  fp16 x fp16 -> fp32    S=1    128 x   128 x    64  ok
+  fp16 x fp16 -> fp16    S=1    128 x   128 x    64  ok
+  int8 x int8 -> int32   S=1    128 x   128 x    64  ok
+  fp16 x fp16 -> fp32    S=2    128 x   128 x    64  ok
+  fp16 x fp16 -> fp16    S=2    128 x   128 x    64  ok
+  int8 x int8 -> int32   S=2    128 x   128 x    64  ok
+  fp16 x fp16 -> fp32    S=1    256 x   384 x   192  ok
+  fp16 x fp16 -> fp16    S=1    256 x   384 x   192  ok
+  int8 x int8 -> int32   S=1    256 x   384 x   192  ok
+  fp16 x fp16 -> fp32    S=2    256 x   384 x   192  ok
+  fp16 x fp16 -> fp16    S=2    256 x   384 x   192  ok
+  int8 x int8 -> int32   S=2    256 x   384 x   192  ok
+  fp16 x fp16 -> fp32    S=1    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp16    S=1    512 x   128 x  1024  ok
+  int8 x int8 -> int32   S=1    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp32    S=2    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp16    S=2    512 x   128 x  1024  ok
+  int8 x int8 -> int32   S=2    512 x   128 x  1024  ok
+  fp16 x fp16 -> fp32    S=1   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp16    S=1   1024 x  1024 x  1024  ok
+  int8 x int8 -> int32   S=1   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp32    S=2   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp16    S=2   1024 x  1024 x  1024  ok
+  int8 x int8 -> int32   S=2   1024 x  1024 x  1024  ok
+  fp16 x fp16 -> fp32    S=1    384 x  1152 x  2048  ok
+  fp16 x fp16 -> fp16    S=1    384 x  1152 x  2048  ok
+  int8 x int8 -> int32   S=1    384 x  1152 x  2048  ok
+  fp16 x fp16 -> fp32    S=2    384 x  1152 x  2048  ok
+  fp16 x fp16 -> fp16    S=2    384 x  1152 x  2048  ok
+  int8 x int8 -> int32   S=2    384 x  1152 x  2048  ok
+  unaligned shape rejected: ok
+
+3. Throughput (square n x n x n, kernel time only)
+  fp16 x fp16 -> fp32    S=1  n= 1024      0.110 ms    19.54 TFLOPS   30.0% of spec   61.2% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 1024      0.109 ms    19.65 TFLOPS   30.2% of spec   61.5% of ceiling
+  fp16 x fp16 -> fp32    S=1  n= 2048      0.732 ms    23.48 TFLOPS   36.1% of spec   73.5% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 2048      0.797 ms    21.56 TFLOPS   33.1% of spec   67.5% of ceiling
+  fp16 x fp16 -> fp32    S=1  n= 4096      7.547 ms    18.21 TFLOPS   28.0% of spec   57.0% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 4096      7.661 ms    17.94 TFLOPS   27.5% of spec   56.2% of ceiling
+  fp16 x fp16 -> fp32    S=1  n= 8192     63.179 ms    17.40 TFLOPS   26.7% of spec   54.5% of ceiling
+  fp16 x fp16 -> fp32    S=2  n= 8192     68.025 ms    16.16 TFLOPS   24.8% of spec   50.6% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 1024      0.189 ms    11.34 TFLOPS   17.4% of spec   21.0% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 1024      0.169 ms    12.73 TFLOPS   19.6% of spec   23.6% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 2048      1.028 ms    16.71 TFLOPS   25.7% of spec   31.0% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 2048      0.936 ms    18.35 TFLOPS   28.2% of spec   34.1% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 4096      7.516 ms    18.29 TFLOPS   28.1% of spec   33.9% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 4096      7.452 ms    18.44 TFLOPS   28.3% of spec   34.2% of ceiling
+  fp16 x fp16 -> fp16    S=1  n= 8192     64.095 ms    17.15 TFLOPS   26.3% of spec   31.8% of ceiling
+  fp16 x fp16 -> fp16    S=2  n= 8192     65.839 ms    16.70 TFLOPS   25.6% of spec   31.0% of ceiling
+  int8 x int8 -> int32   S=1  n= 1024      0.182 ms    11.81 TOPS      9.1% of spec   11.3% of ceiling
+  int8 x int8 -> int32   S=2  n= 1024      0.179 ms    11.97 TOPS      9.2% of spec   11.4% of ceiling
+  int8 x int8 -> int32   S=1  n= 2048      1.002 ms    17.15 TOPS     13.2% of spec   16.4% of ceiling
+  int8 x int8 -> int32   S=2  n= 2048      0.896 ms    19.17 TOPS     14.7% of spec   18.3% of ceiling
+  int8 x int8 -> int32   S=1  n= 4096      6.409 ms    21.44 TOPS     16.5% of spec   20.5% of ceiling
+  int8 x int8 -> int32   S=2  n= 4096      6.392 ms    21.50 TOPS     16.5% of spec   20.5% of ceiling
+  int8 x int8 -> int32   S=1  n= 8192     52.820 ms    20.82 TOPS     16.0% of spec   19.9% of ceiling
+  int8 x int8 -> int32   S=2  n= 8192     54.573 ms    20.15 TOPS     15.5% of spec   19.2% of ceiling
+
+  CUDA-core fp32 baseline (A2-style 32x32 shared-memory tiling):
+  fp32 CUDA cores              n= 1024      2.080 ms     1.03 TFLOPS
+  fp32 CUDA cores              n= 2048     14.939 ms     1.15 TFLOPS
+  fp32 CUDA cores              n= 4096    118.766 ms     1.16 TFLOPS
+  fp32 CUDA cores              n= 8192    963.911 ms     1.14 TFLOPS
+
+  BEST fp16->fp16: 18.44 TFLOPS (n=4096, S=2)
+  BEST fp16->fp32: 23.48 TFLOPS (n=2048, S=1) = 36.1% of spec peak, 73.5% of measured ceiling
+  BEST int8->int32: 21.50 TOPS  (n=4096, S=2) = 16.5% of spec peak, 20.5% of measured ceiling
+
+3b. GFLOP completed within one second (tensor cores, wall clock)
+  fp16 x fp16 -> fp32    n=4096: 125 GEMMs finished in 0.995 s = 17180 GFLOP (429.5 GFLOP per SM)
+  fp16 x fp16 -> fp16    n=4096: 132 GEMMs finished in 0.998 s = 18142 GFLOP (453.5 GFLOP per SM)
+
+4. Host-device transfers (pinned memory + async copies over CUDA streams)
+  fp16 x fp16 -> fp32, batch of 16 independent 2048^3 GEMMs, 4 streams
+    kernels only                11.28 ms    24.38 T/s
+    serial, pageable           139.24 ms     1.97 T/s  (537 MB moved)
+    pinned, 4 streams           29.01 ms     9.48 T/s  4.80x faster, results match
+  int8 x int8 -> int32, batch of 16 independent 2048^3 GEMMs, 4 streams
+    kernels only                11.39 ms    24.14 T/s
+    serial, pageable           110.34 ms     2.49 T/s  (403 MB moved)
+    pinned, 4 streams           25.05 ms    10.97 T/s  4.40x faster, results match
+
+5. Two-hop reachability (A2 problem): A2 dense kernel vs tensor cores
+  n = 8, expected degree = 4, m = 40
+    run 1: A2 bit-packed (CUDA cores)         35 us   tensor cores (int8)       45 us   (first run includes one-off setup)
+    outputs identical: yes
+    tensor core output: 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0
+  n = 8, expected degree = 2, m = 32
+    run 1: A2 bit-packed (CUDA cores)         16 us   tensor cores (int8)       30 us   (first run includes one-off setup)
+    outputs identical: yes
+    tensor core output: 0 1 1 1 1 1 1 1 1 0 1 1 0 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 0 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0 1 1 1 1 1 1 1 1 0
+  n = 4096, expected degree = 82, m = 497624
+    run 1: A2 bit-packed (CUDA cores)      98743 us   tensor cores (int8)     8037 us   (first run includes one-off setup)
+    run 2: A2 bit-packed (CUDA cores)      96740 us   tensor cores (int8)     6766 us
+    run 3: A2 bit-packed (CUDA cores)      92606 us   tensor cores (int8)     6908 us
+    outputs identical: yes
+  n = 8192, expected degree = 82, m = 1329610
+    run 1: A2 bit-packed (CUDA cores)     667159 us   tensor cores (int8)    45518 us   (first run includes one-off setup)
+    run 2: A2 bit-packed (CUDA cores)     669744 us   tensor cores (int8)    45488 us
+    outputs identical: yes
+
+Rubric checklist
+  [PASS]  50  WMMA mma_sync executes and produces correct output             all 30 shape checks exact
+  [PASS]  60  GEMM done by WMMA for (all of) the work                        every output tile via mma_sync
+  [PASS]  70  two working versions: fp32 WMMA and fp16 WMMA                  fp16->fp32 ok, fp16->fp16 ok
+  [PASS]  80  tensor core kernel beats the A2 dense kernel                   n=4096: 6766 us vs A2 92606 us (14x)
+  [PASS]  85  >= 5 GFLOP/SM within one second on tensor cores                18142 GFLOP in 1 s = 453.5 GFLOP/SM (peak 23484 GFLOPS)
+  [PASS]  90  >= 25 GOPS/SM peak with INT8 WMMA                              538 GOPS/SM (21.50 TOPS)
+  [PASS] 100  pinned memory + async transfers over CUDA streams              results match; 4.80x / 4.40x faster than pageable serial
+  (CUDA-core fp32 baseline best: 1157 GFLOPS)
+
+ALL CHECKS PASSED
